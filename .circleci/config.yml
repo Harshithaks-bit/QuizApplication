@@ -7,17 +7,37 @@ jobs:
       - image: cimg/openjdk:17.0
 
     steps:
+      # Step 1: Checkout source code
       - checkout
 
+      # Step 2: Check Java and Maven
       - run:
           name: Check Java and Maven
           command: |
             java -version
             mvn -version
 
+      # Step 3: Clean project
       - run:
-          name: Build and Run JUnit Tests
-          command: mvn clean test
+          name: Clean Project
+          command: mvn clean
+
+      # Step 4: Run JUnit tests
+      - run:
+          name: Run JUnit Tests
+          command: mvn test
+
+      # Step 5: Package application
+      - run:
+          name: Package Application
+          command: mvn package -DskipTests
+
+      # Step 6: Build Docker image
+      - setup_remote_docker
+
+      - run:
+          name: Build Docker Image
+          command: docker build -t quiz-application:latest .
 
 workflows:
   quiz-application-workflow:
