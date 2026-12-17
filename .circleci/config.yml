@@ -2,39 +2,51 @@
 version: 2.1
 
 jobs:
-  build:
+  checkout_source:
     docker:
       - image: cimg/openjdk:17.0
-
     steps:
-      # Step 1: Checkout source code
       - checkout
+      - run: echo "Source code checked out successfully"
 
-      # Step 2: Check Java and Maven
+  validate:
+    docker:
+      - image: cimg/openjdk:17.0
+    steps:
+      - checkout
       - run:
           name: Check Java and Maven
           command: |
             java -version
             mvn -version
 
-      # Step 3: Clean project
+  build:
+    docker:
+      - image: cimg/openjdk:17.0
+    steps:
+      - checkout
       - run:
-          name: Clean Project
-          command: mvn clean
+          name: Build Application
+          command: mvn clean compile
 
-      # Step 4: Run JUnit tests
+  test:
+    docker:
+      - image: cimg/openjdk:17.0
+    steps:
+      - checkout
       - run:
           name: Run JUnit Tests
           command: mvn test
 
-      # Step 5: Package application
+  package:
+    docker:
+      - image: cimg/openjdk:17.0
+    steps:
+      - checkout
       - run:
           name: Package Application
           command: mvn package -DskipTests
-
-      # Step 6: Build Docker image
       - setup_remote_docker
-
       - run:
           name: Build Docker Image
           command: docker build -t quiz-application:latest .
@@ -42,4 +54,16 @@ jobs:
 workflows:
   quiz-application-workflow:
     jobs:
-      - build
+      - checkout_source
+      - validate:
+          requires:
+            - checkout_source
+      - build:
+          requires:
+            - validate
+      - test:
+          requires:
+            - build
+      - package:
+          requires:
+            - test
